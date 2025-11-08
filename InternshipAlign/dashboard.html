@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Placement Cell</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+        .welcome-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+        .progress-section {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+        .progress-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #ddd;
+        }
+        .progress-item.completed {
+            border-left-color: #27ae60;
+            background: #d4edda;
+        }
+        .progress-item.incomplete {
+            border-left-color: #e74c3c;
+        }
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .status-completed {
+            background: #27ae60;
+            color: white;
+        }
+        .status-incomplete {
+            background: #e74c3c;
+            color: white;
+        }
+        .btn-edit {
+            padding: 0.5rem 1rem;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            text-decoration: none;
+            display: inline-block;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        .btn-edit:hover {
+            background: #5568d3;
+        }
+        .user-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .info-card {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 5px;
+        }
+        .info-card h4 {
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h2>Placement Cell</h2>
+            </div>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="#" onclick="logout(); return false;" class="nav-link">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div class="welcome-card">
+            <h1>Welcome to Your Dashboard</h1>
+            <p>Here's your profile completion status and information.</p>
+            <div id="userInfo" class="user-info"></div>
+        </div>
+
+        <div class="progress-section">
+            <h2>Form Completion Status</h2>
+            <div id="progressList"></div>
+            <div id="newUserMessage" style="display: none; background: #fff3cd; padding: 1.5rem; border-radius: 5px; margin-top: 1rem; border-left: 4px solid #ffc107;">
+                <h3 style="color: #856404; margin-bottom: 0.5rem;">Welcome! 👋</h3>
+                <p style="color: #856404; margin-bottom: 1rem;">
+                    You haven't started filling your profile yet. Click the button below to begin with your personal details.
+                </p>
+                <a href="personal-details.html" class="btn-edit" style="background: #ffc107; color: #856404;">Start Filling Forms</a>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 2rem;" id="editProfileSection">
+            <a href="personal-details.html" class="btn-edit">Edit Profile</a>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // Check authentication
+        if (!checkAuth()) {
+            window.location.href = 'login.html';
+        }
+
+        const currentUser = localStorage.getItem('currentUser');
+        const userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+
+        // Display user info
+        const userInfoDiv = document.getElementById('userInfo');
+        const newUserMessage = document.getElementById('newUserMessage');
+        const editProfileSection = document.getElementById('editProfileSection');
+        
+        // Check if user has any data
+        const hasAnyData = userData.personalDetails || userData.marksheets || userData.certifications || 
+                          userData.internships || userData.workExperience || userData.internalTraining;
+        
+        if (userData.personalDetails) {
+            const pd = userData.personalDetails;
+            userInfoDiv.innerHTML = `
+                <div class="info-card">
+                    <h4>Name</h4>
+                    <p>${pd.name || 'Not provided'}</p>
+                </div>
+                <div class="info-card">
+                    <h4>Email</h4>
+                    <p>${pd.email || currentUser}</p>
+                </div>
+                <div class="info-card">
+                    <h4>Degree</h4>
+                    <p>${pd.degree || 'Not provided'}</p>
+                </div>
+                <div class="info-card">
+                    <h4>Department</h4>
+                    <p>${pd.department || 'Not provided'}</p>
+                </div>
+                <div class="info-card">
+                    <h4>Batch</h4>
+                    <p>${pd.batch || 'Not provided'}</p>
+                </div>
+                <div class="info-card">
+                    <h4>Placement Willingness</h4>
+                    <p>${pd.placementWillingness === 'yes' ? 'Yes' : 'No'}</p>
+                </div>
+            `;
+            newUserMessage.style.display = 'none';
+            editProfileSection.style.display = 'block';
+        } else {
+            userInfoDiv.innerHTML = `
+                <div class="info-card" style="width: 100%;">
+                    <h4>Email</h4>
+                    <p>${currentUser}</p>
+                </div>
+            `;
+            // Show new user message if no data
+            if (!hasAnyData) {
+                newUserMessage.style.display = 'block';
+                editProfileSection.style.display = 'none';
+            } else {
+                newUserMessage.style.display = 'none';
+                editProfileSection.style.display = 'block';
+            }
+        }
+
+        // Display progress
+        const progressList = document.getElementById('progressList');
+        const forms = [
+            { name: 'Personal Details', key: 'personalDetails', page: 'personal-details.html' },
+            { name: 'Marksheet Upload', key: 'marksheets', page: 'marksheet-upload.html' },
+            { name: 'Certifications', key: 'certifications', page: 'certification.html' },
+            { name: 'Internship Experience', key: 'internships', page: 'internship.html' },
+            { name: 'Work Experience', key: 'workExperience', page: 'work-experience.html' },
+            { name: 'Internal Training', key: 'internalTraining', page: 'internal-training.html' }
+        ];
+
+        forms.forEach(form => {
+            const isCompleted = userData[form.key] !== undefined && userData[form.key] !== null;
+            const item = document.createElement('div');
+            item.className = `progress-item ${isCompleted ? 'completed' : 'incomplete'}`;
+            item.innerHTML = `
+                <div>
+                    <strong>${form.name}</strong>
+                </div>
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <span class="status-badge ${isCompleted ? 'status-completed' : 'status-incomplete'}">
+                        ${isCompleted ? 'Completed' : 'Incomplete'}
+                    </span>
+                    <a href="${form.page}" class="btn-edit">${isCompleted ? 'Edit' : 'Complete'}</a>
+                </div>
+            `;
+            progressList.appendChild(item);
+        });
+
+        // Show completion message
+        if (userData.completed) {
+            const completedMsg = document.createElement('div');
+            completedMsg.style.background = '#d4edda';
+            completedMsg.style.color = '#155724';
+            completedMsg.style.padding = '1rem';
+            completedMsg.style.borderRadius = '5px';
+            completedMsg.style.marginTop = '1rem';
+            completedMsg.innerHTML = '<strong>✅ Congratulations!</strong> You have completed all forms.';
+            progressList.appendChild(completedMsg);
+        }
+    </script>
+</body>
+</html>
+

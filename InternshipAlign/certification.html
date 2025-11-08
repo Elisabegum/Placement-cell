@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certification - Placement Cell</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h2>Placement Cell</h2>
+            </div>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="#" onclick="logout(); return false;" class="nav-link">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="form-container" style="max-width: 800px;">
+        <h2>Certification</h2>
+        <div id="alertContainer"></div>
+        <form id="certificationForm">
+            <!-- Technical Certifications -->
+            <div class="form-group">
+                <label>Technical Certifications</label>
+                <div id="technicalCerts">
+                    <div class="dynamic-item" data-cert-index="0" style="padding: 1.5rem; border: 2px solid #667eea;">
+                        <h4 style="color: #667eea; margin-bottom: 1rem;">Certification Entry 1</h4>
+                        <div id="langList0" class="lang-list-container">
+                            <!-- Languages will be added here -->
+                        </div>
+                        <button type="button" class="add-btn" onclick="addLanguageToCert(0)" style="background: #3498db; margin-top: 1rem;">+ Add Programming Language</button>
+                    </div>
+                </div>
+                <button type="button" class="add-btn" onclick="addTechnicalCert()">+ Add New Certification</button>
+            </div>
+
+            <!-- FDP/Conference/Paper Presentation/Project -->
+            <div class="form-group">
+                <label>FDP/Conference/Paper Presentation/Project</label>
+                <div id="fdpList"></div>
+                <button type="button" class="add-btn" onclick="addFDPEntry()">+ Add New</button>
+                <small style="display: block; margin-top: 0.5rem; color: #666;">(No - means skip to next page)</small>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-back" onclick="window.location.href='marksheet-upload.html'">Back</button>
+                <button type="submit" class="btn-next">Next</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // Check authentication
+        if (!checkAuth()) {
+            window.location.href = 'login.html';
+        }
+
+        let fdpCount = 0;
+        let technicalCertCount = 0;
+        let langCountMap = {}; // Map to track language count per certification
+        let customLanguages = []; // Store custom languages to add to dropdown
+
+        // Initialize first certification with one language
+        langCountMap[0] = 0;
+
+        // Add Language to Certification
+        function addLanguageToCert(certIndex) {
+            if (!langCountMap[certIndex]) {
+                langCountMap[certIndex] = 0;
+            }
+            langCountMap[certIndex]++;
+            const langIndex = langCountMap[certIndex];
+            
+            const langListContainer = document.getElementById(`langList${certIndex}`);
+            const langDiv = document.createElement('div');
+            langDiv.className = 'lang-item';
+            langDiv.dataset.certIndex = certIndex;
+            langDiv.dataset.langIndex = langIndex;
+            langDiv.style.cssText = 'margin-bottom: 1rem; padding: 1rem; background: #f8f9fa; border-radius: 5px; border: 1px solid #e0e0e0;';
+            
+            langDiv.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <label style="margin: 0; font-weight: 600;">Programming Language ${langIndex}:</label>
+                    <button type="button" class="remove-btn" onclick="this.closest('.lang-item').remove()" style="position: static; width: 30px; height: 30px;">×</button>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: flex-start; margin-bottom: 0.5rem;">
+                    <select class="tech-cert-select" id="techCertSelect${certIndex}_${langIndex}" style="flex: 1;">
+                        <option value="">Select Programming Language</option>
+                        <option value="C">C</option>
+                        <option value="C++">C++</option>
+                        <option value="Java">Java</option>
+                        <option value="Python">Python</option>
+                        <option value="JavaScript">JavaScript</option>
+                        <option value="HTML/CSS">HTML/CSS</option>
+                        <option value="React">React</option>
+                        <option value="Node.js">Node.js</option>
+                        <option value="SQL">SQL</option>
+                        <option value="MongoDB">MongoDB</option>
+                        ${customLanguages.map(lang => `<option value="${lang}">${lang}</option>`).join('')}
+                        <option value="custom">+ Add Custom Language</option>
+                    </select>
+                </div>
+                <div id="customLangInput${certIndex}_${langIndex}" style="display: none; margin-bottom: 0.5rem;">
+                    <input type="text" id="customLangName${certIndex}_${langIndex}" placeholder="Enter custom programming language name" style="width: 100%;">
+                </div>
+                <label style="margin-top: 0.5rem; display: block;">Certificate:</label>
+                <div class="file-upload">
+                    <input type="file" id="techCertFile${certIndex}_${langIndex}" accept=".pdf,.jpg,.jpeg,.png">
+                    <label for="techCertFile${certIndex}_${langIndex}" class="file-upload-label">📜 Click to upload Certificate</label>
+                    <div class="file-name" id="techCertFileName${certIndex}_${langIndex}"></div>
+                </div>
+            `;
+            
+            langListContainer.appendChild(langDiv);
+            
+            // Setup listeners for this language
+            setupLanguageListeners(certIndex, langIndex);
+            
+            // File name display
+            document.getElementById(`techCertFile${certIndex}_${langIndex}`).addEventListener('change', function(e) {
+                document.getElementById(`techCertFileName${certIndex}_${langIndex}`).textContent = e.target.files[0] ? e.target.files[0].name : '';
+            });
+        }
+
+        // Add Technical Certification Entry
+        function addTechnicalCert() {
+            technicalCertCount++;
+            const container = document.getElementById('technicalCerts');
+            const div = document.createElement('div');
+            div.className = 'dynamic-item';
+            div.dataset.certIndex = technicalCertCount;
+            div.style.cssText = 'padding: 1.5rem; border: 2px solid #667eea; margin-top: 1rem;';
+            
+            div.innerHTML = `
+                <h4 style="color: #667eea; margin-bottom: 1rem;">Certification Entry</h4>
+                <div id="langList${technicalCertCount}" class="lang-list-container"></div>
+                <button type="button" class="add-btn" onclick="addLanguageToCert(${technicalCertCount})" style="background: #3498db; margin-top: 1rem;">+ Add Programming Language</button>
+            `;
+            container.appendChild(div);
+            
+            // Initialize language count for this certification
+            langCountMap[technicalCertCount] = 0;
+            
+            // Add first language automatically
+            addLanguageToCert(technicalCertCount);
+            
+            // Update all entry numbers
+            updateCertificationEntryNumbers();
+        }
+
+        // Setup listeners for language (custom language handling)
+        function setupLanguageListeners(certIndex, langIndex) {
+            const select = document.getElementById(`techCertSelect${certIndex}_${langIndex}`);
+            const customInput = document.getElementById(`customLangInput${certIndex}_${langIndex}`);
+            const customLangName = document.getElementById(`customLangName${certIndex}_${langIndex}`);
+
+            if (select) {
+                select.addEventListener('change', function() {
+                    if (this.value === 'custom') {
+                        customInput.style.display = 'block';
+                        customLangName.focus();
+                    } else {
+                        customInput.style.display = 'none';
+                        customLangName.value = '';
+                    }
+                });
+            }
+
+            if (customLangName) {
+                customLangName.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const newLang = this.value.trim();
+                        if (newLang && !customLanguages.includes(newLang)) {
+                            // Add to custom languages list
+                            customLanguages.push(newLang);
+                            
+                            // Update all dropdowns to include this new language
+                            updateAllDropdownsWithLang(newLang);
+                            
+                            // Set the select to the new language
+                            select.value = newLang;
+                            customInput.style.display = 'none';
+                            this.value = '';
+                            
+                            showAlert(`"${newLang}" added successfully!`, 'success');
+                        } else if (newLang) {
+                            alert('This language already exists!');
+                        }
+                    } else if (e.key === 'Escape') {
+                        customInput.style.display = 'none';
+                        this.value = '';
+                        select.value = '';
+                    }
+                });
+            }
+        }
+
+        // Initialize first certification with one language
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add first language to first certification
+            addLanguageToCert(0);
+        });
+
+        // Add FDP Entry
+        function addFDPEntry() {
+            fdpCount++;
+            const container = document.getElementById('fdpList');
+            const div = document.createElement('div');
+            div.className = 'dynamic-item';
+            div.dataset.index = fdpCount;
+            div.innerHTML = `
+                <label>Title:</label>
+                <input type="text" name="fdpTitle${fdpCount}" placeholder="Enter title" required>
+
+                <label>Organized By:</label>
+                <input type="text" name="fdpOrganizer${fdpCount}" placeholder="Enter organizer name" required>
+
+                <label>Date:</label>
+                <input type="date" name="fdpStartDate${fdpCount}" required> to
+                <input type="date" name="fdpEndDate${fdpCount}" required>
+
+                <label>Type:</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="fdpType${fdpCount}" value="conference" required> Conference</label>
+                    <label><input type="radio" name="fdpType${fdpCount}" value="workshop" required> Workshop</label>
+                    <label><input type="radio" name="fdpType${fdpCount}" value="paper" required> Paper Presentation</label>
+                    <label><input type="radio" name="fdpType${fdpCount}" value="fdp" required> FDP</label>
+                    <label><input type="radio" name="fdpType${fdpCount}" value="journal" required> Journal</label>
+                </div>
+
+                <label>Certificate:</label>
+                <div class="file-upload">
+                    <input type="file" id="fdpCertificate${fdpCount}" name="fdpCertificate${fdpCount}" accept=".pdf,.jpg,.jpeg,.png">
+                    <label for="fdpCertificate${fdpCount}" class="file-upload-label">📜 Click to upload Certificate</label>
+                    <div class="file-name" id="fdpCertificateName${fdpCount}"></div>
+                </div>
+
+                <button type="button" class="remove-btn" onclick="this.parentElement.remove()">×</button>
+            `;
+            container.appendChild(div);
+
+            // File name display
+            document.getElementById(`fdpCertificate${fdpCount}`).addEventListener('change', function(e) {
+                document.getElementById(`fdpCertificateName${fdpCount}`).textContent = e.target.files[0] ? e.target.files[0].name : '';
+            });
+        }
+
+        // Load existing data - wait for DOM to be ready
+        setTimeout(() => {
+            const currentUser = localStorage.getItem('currentUser');
+            const userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+            if (userData.certifications) {
+                // Load technical certs
+                if (userData.certifications.technical && userData.certifications.technical.length > 0) {
+                    // Clear the initial empty certification if we have existing data
+                    const firstCert = document.querySelector('[data-cert-index="0"]');
+                    if (firstCert) {
+                        firstCert.remove();
+                        technicalCertCount = -1; // Reset counter
+                    }
+                    
+                    userData.certifications.technical.forEach((cert) => {
+                        // Handle new format (with languages array)
+                        if (cert.languages && Array.isArray(cert.languages)) {
+                            // New format: certification with multiple languages
+                            addTechnicalCert();
+                            const certIndex = technicalCertCount;
+                            
+                            // Remove the automatically added first language
+                            const langList = document.getElementById(`langList${certIndex}`);
+                            if (langList) {
+                                langList.innerHTML = '';
+                                langCountMap[certIndex] = 0;
+                            }
+                            
+                            // Add each language
+                            cert.languages.forEach((langObj) => {
+                                addLanguageToCert(certIndex);
+                                const langIndex = langCountMap[certIndex];
+                                const select = document.getElementById(`techCertSelect${certIndex}_${langIndex}`);
+                                
+                                if (select && langObj.language) {
+                                    select.value = langObj.language;
+                                    
+                                    // Load custom languages
+                                    if (!customLanguages.includes(langObj.language) && 
+                                        !['C', 'C++', 'Java', 'Python', 'JavaScript', 'HTML/CSS', 'React', 'Node.js', 'SQL', 'MongoDB'].includes(langObj.language)) {
+                                        customLanguages.push(langObj.language);
+                                        updateAllDropdownsWithLang(langObj.language);
+                                    }
+                                }
+                            });
+                        } else if (typeof cert === 'string') {
+                            // Old format: single language string - convert to new format
+                            if (technicalCertCount === -1 || technicalCertCount === 0) {
+                                if (technicalCertCount === -1) {
+                                    technicalCertCount = 0;
+                                }
+                                const langList = document.getElementById(`langList0`);
+                                if (langList) {
+                                    langList.innerHTML = '';
+                                    langCountMap[0] = 0;
+                                }
+                                addLanguageToCert(0);
+                                const langIndex = langCountMap[0];
+                                const select = document.getElementById(`techCertSelect0_${langIndex}`);
+                                if (select) select.value = cert;
+                            } else {
+                                addTechnicalCert();
+                                const certIndex = technicalCertCount;
+                                const langList = document.getElementById(`langList${certIndex}`);
+                                if (langList) {
+                                    langList.innerHTML = '';
+                                    langCountMap[certIndex] = 0;
+                                }
+                                addLanguageToCert(certIndex);
+                                const langIndex = langCountMap[certIndex];
+                                const select = document.getElementById(`techCertSelect${certIndex}_${langIndex}`);
+                                if (select) select.value = cert;
+                            }
+                        } else if (cert && cert.language) {
+                            // Old format: single language object - convert to new format
+                            if (technicalCertCount === -1 || technicalCertCount === 0) {
+                                if (technicalCertCount === -1) {
+                                    technicalCertCount = 0;
+                                }
+                                const langList = document.getElementById(`langList0`);
+                                if (langList) {
+                                    langList.innerHTML = '';
+                                    langCountMap[0] = 0;
+                                }
+                                addLanguageToCert(0);
+                                const langIndex = langCountMap[0];
+                                const select = document.getElementById(`techCertSelect0_${langIndex}`);
+                                if (select) {
+                                    select.value = cert.language;
+                                    if (!customLanguages.includes(cert.language) && 
+                                        !['C', 'C++', 'Java', 'Python', 'JavaScript', 'HTML/CSS', 'React', 'Node.js', 'SQL', 'MongoDB'].includes(cert.language)) {
+                                        customLanguages.push(cert.language);
+                                        updateAllDropdownsWithLang(cert.language);
+                                    }
+                                }
+                            } else {
+                                addTechnicalCert();
+                                const certIndex = technicalCertCount;
+                                const langList = document.getElementById(`langList${certIndex}`);
+                                if (langList) {
+                                    langList.innerHTML = '';
+                                    langCountMap[certIndex] = 0;
+                                }
+                                addLanguageToCert(certIndex);
+                                const langIndex = langCountMap[certIndex];
+                                const select = document.getElementById(`techCertSelect${certIndex}_${langIndex}`);
+                                if (select) {
+                                    select.value = cert.language;
+                                    if (!customLanguages.includes(cert.language) && 
+                                        !['C', 'C++', 'Java', 'Python', 'JavaScript', 'HTML/CSS', 'React', 'Node.js', 'SQL', 'MongoDB'].includes(cert.language)) {
+                                        customLanguages.push(cert.language);
+                                        updateAllDropdownsWithLang(cert.language);
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // Load FDP entries
+                if (userData.certifications.fdp && userData.certifications.fdp.length > 0) {
+                    userData.certifications.fdp.forEach((entry) => {
+                        addFDPEntry();
+                        const itemIndex = fdpCount;
+                        if (entry) {
+                            const titleInput = document.querySelector(`[name="fdpTitle${itemIndex}"]`);
+                            const organizerInput = document.querySelector(`[name="fdpOrganizer${itemIndex}"]`);
+                            const startDateInput = document.querySelector(`[name="fdpStartDate${itemIndex}"]`);
+                            const endDateInput = document.querySelector(`[name="fdpEndDate${itemIndex}"]`);
+                            
+                            if (titleInput && entry.title) titleInput.value = entry.title;
+                            if (organizerInput && entry.organizer) organizerInput.value = entry.organizer;
+                            if (startDateInput && entry.startDate) startDateInput.value = entry.startDate;
+                            if (endDateInput && entry.endDate) endDateInput.value = entry.endDate;
+                            
+                            if (entry.type) {
+                                const radio = document.querySelector(`input[name="fdpType${itemIndex}"][value="${entry.type}"]`);
+                                if (radio) radio.checked = true;
+                            }
+                        }
+                    });
+                }
+                
+                // Update all entry numbers after loading
+                updateCertificationEntryNumbers();
+            }
+        }, 200);
+
+        // Helper function to update all dropdowns with custom language
+        function updateAllDropdownsWithLang(newLang) {
+            document.querySelectorAll('.tech-cert-select').forEach(dropdown => {
+                const currentValue = dropdown.value;
+                const customOption = dropdown.querySelector('option[value="custom"]');
+                if (customOption) {
+                    customOption.remove();
+                }
+                if (!dropdown.querySelector(`option[value="${newLang}"]`)) {
+                    const newOption = document.createElement('option');
+                    newOption.value = newLang;
+                    newOption.textContent = newLang;
+                    dropdown.appendChild(newOption);
+                }
+                const customOpt = document.createElement('option');
+                customOpt.value = 'custom';
+                customOpt.textContent = '+ Add Custom Language';
+                dropdown.appendChild(customOpt);
+                if (currentValue) dropdown.value = currentValue;
+            });
+        }
+
+        // Update all certification entry numbers
+        function updateCertificationEntryNumbers() {
+            const container = document.getElementById('technicalCerts');
+            const entries = container.querySelectorAll('[data-cert-index]');
+            entries.forEach((entry, index) => {
+                const h4 = entry.querySelector('h4');
+                if (h4) {
+                    h4.textContent = `Certification Entry ${index + 1}`;
+                }
+            });
+        }
+
+        // Form submission
+        document.getElementById('certificationForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const currentUser = localStorage.getItem('currentUser');
+            
+            // Collect technical certifications with multiple languages
+            const technicalCerts = [];
+            document.querySelectorAll('[data-cert-index]').forEach(certItem => {
+                const certIndex = certItem.dataset.certIndex;
+                const languages = [];
+                
+                // Find all languages in this certification
+                certItem.querySelectorAll('.lang-item').forEach(langItem => {
+                    const langIndex = langItem.dataset.langIndex;
+                    const select = document.getElementById(`techCertSelect${certIndex}_${langIndex}`);
+                    const certFile = document.getElementById(`techCertFile${certIndex}_${langIndex}`);
+                    
+                    if (select && select.value && select.value !== 'custom') {
+                        languages.push({
+                            language: select.value,
+                            certificate: certFile?.files[0]?.name || ''
+                        });
+                    }
+                });
+                
+                // Only add certification if it has at least one language
+                if (languages.length > 0) {
+                    technicalCerts.push({
+                        certificationIndex: certIndex,
+                        languages: languages
+                    });
+                }
+            });
+
+            // Collect FDP entries
+            const fdpEntries = [];
+            document.querySelectorAll('[id^="fdpList"] .dynamic-item').forEach(item => {
+                const index = item.dataset.index;
+                if (index) {
+                    fdpEntries.push({
+                        title: document.querySelector(`[name="fdpTitle${index}"]`)?.value || '',
+                        organizer: document.querySelector(`[name="fdpOrganizer${index}"]`)?.value || '',
+                        startDate: document.querySelector(`[name="fdpStartDate${index}"]`)?.value || '',
+                        endDate: document.querySelector(`[name="fdpEndDate${index}"]`)?.value || '',
+                        type: document.querySelector(`input[name="fdpType${index}"]:checked`)?.value || '',
+                        certificate: document.querySelector(`#fdpCertificate${index}`)?.files[0]?.name || ''
+                    });
+                }
+            });
+
+            const certificationData = {
+                technical: technicalCerts,
+                fdp: fdpEntries
+            };
+
+            // Save to localStorage
+            let userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+            userData.certifications = certificationData;
+            localStorage.setItem(`userData_${currentUser}`, JSON.stringify(userData));
+
+            showAlert('Certifications saved! Redirecting...', 'success');
+            setTimeout(() => {
+                window.location.href = 'internship.html';
+            }, 1500);
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internal Training - Placement Cell</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .prog-lang-container {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .prog-lang-item {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            background: white;
+            border-radius: 5px;
+            border: 1px solid #e0e0e0;
+        }
+        .prog-lang-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .star-rating {
+            display: flex;
+            gap: 0.25rem;
+            font-size: 1.5rem;
+        }
+        .star {
+            cursor: pointer;
+            color: #ddd;
+            transition: color 0.2s ease;
+        }
+        .star:hover,
+        .star.active {
+            color: #f39c12;
+        }
+        .lang-select-container {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .lang-select-container select {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h2>Placement Cell</h2>
+            </div>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="#" onclick="logout(); return false;" class="nav-link">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="form-container" style="max-width: 900px;">
+        <h2>Internal Training Attended</h2>
+        <div id="alertContainer"></div>
+        <form id="internalTrainingForm">
+            <div id="trainingList"></div>
+            <button type="button" class="add-btn" onclick="addTraining()">+ Add New Training</button>
+
+            <div class="form-actions">
+                <button type="button" class="btn-back" onclick="window.location.href='work-experience.html'">Back</button>
+                <button type="submit" class="btn-submit" style="width: auto; margin-left: auto;">Submit</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // Check authentication
+        if (!checkAuth()) {
+            window.location.href = 'login.html';
+        }
+
+        let trainingCount = 0;
+        const programmingLanguages = ['Python', 'Java', 'C', 'C++', 'JavaScript', 'HTML/CSS', 'React', 'Node.js', 'SQL', 'MongoDB'];
+
+        function createStarRating(container, langName, rating = 0) {
+            container.innerHTML = '';
+            for (let i = 1; i <= 5; i++) {
+                const star = document.createElement('span');
+                star.className = 'star' + (i <= rating ? ' active' : '');
+                star.textContent = '★';
+                star.dataset.rating = i;
+                star.addEventListener('click', function() {
+                    const newRating = parseInt(this.dataset.rating);
+                    createStarRating(container, langName, newRating);
+                });
+                container.appendChild(star);
+            }
+        }
+
+        function addTraining() {
+            trainingCount++;
+            const container = document.getElementById('trainingList');
+            const div = document.createElement('div');
+            div.className = 'dynamic-item';
+            div.dataset.index = trainingCount;
+            
+            const langRatings = {}; // Store ratings for each language
+
+            div.innerHTML = `
+                <h4 style="margin-bottom: 1rem; color: #667eea;">Training ${trainingCount}</h4>
+                
+                <label>Domain:</label>
+                <input type="text" name="trainingDomain${trainingCount}" placeholder="Enter domain" required 
+                       pattern="[A-Za-z\\s]+" oninput="validateDomain(this)">
+
+                <label>Company Name:</label>
+                <input type="text" name="trainingCompany${trainingCount}" placeholder="Enter company name" required>
+
+                <label>Duration:</label>
+                <input type="date" name="trainingStartDate${trainingCount}" required> to
+                <input type="date" name="trainingEndDate${trainingCount}" required>
+
+                <label>Good Outcome (Project Link):</label>
+                <input type="url" name="trainingProjectLink${trainingCount}" placeholder="https://example.com/project" required>
+
+                <label>Star Rating (By Own Click):</label>
+                <div class="star-rating" id="trainingRating${trainingCount}"></div>
+
+                <label style="margin-top: 1rem;">Programming Languages:</label>
+                <div class="prog-lang-container" id="progLangContainer${trainingCount}">
+                    <div class="lang-select-container">
+                        <select id="langSelect${trainingCount}" onchange="addLanguageToTraining(${trainingCount})">
+                            <option value="">Select Language</option>
+                            ${programmingLanguages.map(lang => `<option value="${lang}">${lang}</option>`).join('')}
+                            <option value="custom">Add Custom Language</option>
+                        </select>
+                        <button type="button" class="add-btn" onclick="showCustomLangInput(${trainingCount})" style="padding: 0.5rem 1rem;">+ Add</button>
+                    </div>
+                    <div id="customLangInput${trainingCount}" style="display: none; margin-top: 0.5rem;">
+                        <input type="text" id="customLangName${trainingCount}" placeholder="Enter language name">
+                        <button type="button" class="add-btn" onclick="addCustomLanguage(${trainingCount})" style="margin-top: 0.5rem;">Add Custom Language</button>
+                    </div>
+                    <div id="progLangList${trainingCount}"></div>
+                </div>
+
+                <button type="button" class="remove-btn" onclick="this.parentElement.remove()">×</button>
+            `;
+            container.appendChild(div);
+
+            // Initialize star rating
+            const ratingContainer = div.querySelector(`#trainingRating${trainingCount}`);
+            createStarRating(ratingContainer, `training${trainingCount}`, 0);
+
+            // Store language ratings object for this training
+            div.langRatings = {};
+        }
+
+        function validateDomain(input) {
+            if (input.value && !/^[A-Za-z\s]+$/.test(input.value)) {
+                input.setCustomValidity('Domain must contain only letters and spaces');
+            } else {
+                input.setCustomValidity('');
+            }
+        }
+
+        function showCustomLangInput(trainingIndex) {
+            const customInput = document.getElementById(`customLangInput${trainingIndex}`);
+            customInput.style.display = customInput.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function addCustomLanguage(trainingIndex) {
+            const customLangName = document.getElementById(`customLangName${trainingIndex}`).value.trim();
+            if (!customLangName) {
+                alert('Please enter a language name');
+                return;
+            }
+            
+            // Add to programming languages list if not exists
+            if (!programmingLanguages.includes(customLangName)) {
+                programmingLanguages.push(customLangName);
+            }
+
+            // Add language to training
+            addLanguageToTrainingList(trainingIndex, customLangName);
+            document.getElementById(`customLangName${trainingIndex}`).value = '';
+            document.getElementById(`customLangInput${trainingIndex}`).style.display = 'none';
+        }
+
+        function addLanguageToTraining(trainingIndex) {
+            const select = document.getElementById(`langSelect${trainingIndex}`);
+            const selectedLang = select.value;
+            
+            if (selectedLang === 'custom') {
+                showCustomLangInput(trainingIndex);
+                select.value = '';
+                return;
+            }
+            
+            if (selectedLang) {
+                addLanguageToTrainingList(trainingIndex, selectedLang);
+                select.value = '';
+            }
+        }
+
+        function addLanguageToTrainingList(trainingIndex, langName) {
+            const langList = document.getElementById(`progLangList${trainingIndex}`);
+            const trainingDiv = document.querySelector(`[data-index="${trainingIndex}"]`);
+            
+            // Check if language already added
+            if (langList.querySelector(`[data-lang="${langName}"]`)) {
+                alert('Language already added');
+                return;
+            }
+
+            const langItem = document.createElement('div');
+            langItem.className = 'prog-lang-item';
+            langItem.dataset.lang = langName;
+            
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'prog-lang-header';
+            headerDiv.innerHTML = `
+                <span style="font-weight: 600;">${langName}:</span>
+                <button type="button" class="remove-btn" style="position: static; width: 25px; height: 25px; font-size: 0.875rem;" 
+                        onclick="this.closest('.prog-lang-item').remove()">×</button>
+            `;
+            langItem.appendChild(headerDiv);
+            
+            const ratingContainer = document.createElement('div');
+            ratingContainer.className = 'star-rating';
+            ratingContainer.id = `langRating${trainingIndex}_${langName.replace(/\s+/g, '_')}`;
+            createStarRating(ratingContainer, `${trainingIndex}_${langName}`, 0);
+            langItem.appendChild(ratingContainer);
+            
+            langList.appendChild(langItem);
+        }
+
+        // Load existing data
+        const currentUser = localStorage.getItem('currentUser');
+        const userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+        if (userData.internalTraining && userData.internalTraining.length > 0) {
+            userData.internalTraining.forEach(() => {
+                addTraining();
+            });
+        }
+
+        // Form submission
+        document.getElementById('internalTrainingForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const currentUser = localStorage.getItem('currentUser');
+            const trainings = [];
+            let hasError = false;
+
+            document.querySelectorAll('#trainingList .dynamic-item').forEach(item => {
+                const index = item.dataset.index;
+                if (index) {
+                    // Validate required fields
+                    const domain = item.querySelector(`[name="trainingDomain${index}"]`)?.value.trim();
+                    const company = item.querySelector(`[name="trainingCompany${index}"]`)?.value.trim();
+                    const startDate = item.querySelector(`[name="trainingStartDate${index}"]`)?.value;
+                    const endDate = item.querySelector(`[name="trainingEndDate${index}"]`)?.value;
+                    const projectLink = item.querySelector(`[name="trainingProjectLink${index}"]`)?.value.trim();
+
+                    if (!domain || !company || !startDate || !endDate || !projectLink) {
+                        alert(`Please fill all required fields in Training ${index}`);
+                        hasError = true;
+                        return;
+                    }
+
+                    // Get star rating for training
+                    const trainingRatingContainer = item.querySelector(`#trainingRating${index}`);
+                    const trainingRating = trainingRatingContainer ? trainingRatingContainer.querySelectorAll('.star.active').length : 0;
+                    
+                    // Get language ratings
+                    const langRatings = {};
+                    item.querySelectorAll('.prog-lang-item').forEach(langItem => {
+                        const langName = langItem.dataset.lang;
+                        if (langName) {
+                            const ratingContainer = langItem.querySelector('.star-rating');
+                            if (ratingContainer) {
+                                const activeStars = ratingContainer.querySelectorAll('.star.active').length;
+                                langRatings[langName] = activeStars;
+                            }
+                        }
+                    });
+
+                    trainings.push({
+                        domain: domain,
+                        company: company,
+                        startDate: startDate,
+                        endDate: endDate,
+                        projectLink: projectLink,
+                        rating: trainingRating,
+                        languageRatings: langRatings
+                    });
+                }
+            });
+
+            if (hasError) {
+                return;
+            }
+
+            if (trainings.length === 0) {
+                alert('Please add at least one training entry');
+                return;
+            }
+
+            // Save to localStorage
+            let userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+            userData.internalTraining = trainings;
+            userData.completed = true;
+            localStorage.setItem(`userData_${currentUser}`, JSON.stringify(userData));
+
+            // Show success message
+            const alertContainer = document.getElementById('alertContainer');
+            if (alertContainer) {
+                alertContainer.innerHTML = '<div class="alert alert-success">Form submitted successfully! Thank you for completing your profile.</div>';
+            } else {
+                alert('Form submitted successfully! Thank you for completing your profile.');
+            }
+            
+            setTimeout(() => {
+                window.location.href = 'index.html';
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
+

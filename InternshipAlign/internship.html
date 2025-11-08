@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internship Experience - Placement Cell</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h2>Placement Cell</h2>
+            </div>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="#" onclick="logout(); return false;" class="nav-link">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="form-container" style="max-width: 800px;">
+        <h2>Internship Experience</h2>
+        <div id="alertContainer"></div>
+        <form id="internshipForm">
+            <div class="form-group">
+                <label>Do you have internship experience?</label>
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="hasInternship" value="yes" onchange="toggleInternshipFields(true)">
+                        Yes
+                    </label>
+                    <label>
+                        <input type="radio" name="hasInternship" value="no" checked onchange="toggleInternshipFields(false)">
+                        No
+                    </label>
+                </div>
+                <small>If "No" is selected, you can proceed to the next section</small>
+            </div>
+
+            <div id="internshipFields" class="hidden">
+                <div id="internshipList"></div>
+                <button type="button" class="add-btn" onclick="addInternship()">+ Add New</button>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-back" onclick="window.location.href='certification.html'">Back</button>
+                <button type="submit" class="btn-next">Next</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // Check authentication
+        if (!checkAuth()) {
+            window.location.href = 'login.html';
+        }
+
+        let internshipCount = 0;
+
+        function toggleInternshipFields(show) {
+            const fields = document.getElementById('internshipFields');
+            if (show) {
+                fields.classList.remove('hidden');
+            } else {
+                fields.classList.add('hidden');
+            }
+        }
+
+        function addInternship() {
+            internshipCount++;
+            const container = document.getElementById('internshipList');
+            const div = document.createElement('div');
+            div.className = 'dynamic-item';
+            div.dataset.index = internshipCount;
+            div.innerHTML = `
+                <h4 style="margin-bottom: 1rem; color: #667eea;">Internship ${internshipCount}</h4>
+                
+                <label>Domain:</label>
+                <input type="text" name="internshipDomain${internshipCount}" placeholder="Enter domain" required>
+
+                <label>Company Name:</label>
+                <input type="text" name="internshipCompany${internshipCount}" placeholder="Enter company name" required>
+
+                <label>Duration:</label>
+                <input type="date" name="internshipStartDate${internshipCount}" required> to
+                <input type="date" name="internshipEndDate${internshipCount}" required>
+
+                <label>Project Name:</label>
+                <input type="text" name="internshipProject${internshipCount}" placeholder="Enter project name" required>
+
+                <label>Project Link (GitHub):</label>
+                <input type="url" name="internshipProjectLink${internshipCount}" placeholder="https://github.com/username/project" required>
+
+                <label>Certificate:</label>
+                <div class="file-upload">
+                    <input type="file" id="internshipCertificate${internshipCount}" name="internshipCertificate${internshipCount}" accept=".pdf,.jpg,.jpeg,.png">
+                    <label for="internshipCertificate${internshipCount}" class="file-upload-label">📜 Click to upload Certificate</label>
+                    <div class="file-name" id="internshipCertificateName${internshipCount}"></div>
+                </div>
+
+                <button type="button" class="remove-btn" onclick="this.parentElement.remove()">×</button>
+            `;
+            container.appendChild(div);
+
+            // File name display
+            document.getElementById(`internshipCertificate${internshipCount}`).addEventListener('change', function(e) {
+                document.getElementById(`internshipCertificateName${internshipCount}`).textContent = e.target.files[0] ? e.target.files[0].name : '';
+            });
+        }
+
+        // Initialize
+        document.querySelector('input[name="hasInternship"][value="no"]').checked = true;
+        toggleInternshipFields(false);
+
+        // Load existing data
+        const currentUser = localStorage.getItem('currentUser');
+        const userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+        if (userData.internships && userData.internships.length > 0) {
+            document.querySelector('input[name="hasInternship"][value="yes"]').checked = true;
+            toggleInternshipFields(true);
+            userData.internships.forEach(() => {
+                addInternship();
+            });
+        }
+
+        // Form submission
+        document.getElementById('internshipForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const currentUser = localStorage.getItem('currentUser');
+            const hasInternship = document.querySelector('input[name="hasInternship"]:checked').value === 'yes';
+            
+            const internships = [];
+            if (hasInternship) {
+                document.querySelectorAll('#internshipList .dynamic-item').forEach(item => {
+                    const index = item.dataset.index;
+                    if (index) {
+                        internships.push({
+                            domain: document.querySelector(`[name="internshipDomain${index}"]`)?.value || '',
+                            company: document.querySelector(`[name="internshipCompany${index}"]`)?.value || '',
+                            startDate: document.querySelector(`[name="internshipStartDate${index}"]`)?.value || '',
+                            endDate: document.querySelector(`[name="internshipEndDate${index}"]`)?.value || '',
+                            project: document.querySelector(`[name="internshipProject${index}"]`)?.value || '',
+                            projectLink: document.querySelector(`[name="internshipProjectLink${index}"]`)?.value || '',
+                            certificate: document.querySelector(`#internshipCertificate${index}`)?.files[0]?.name || ''
+                        });
+                    }
+                });
+            }
+
+            // Save to localStorage
+            let userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+            userData.internships = internships;
+            localStorage.setItem(`userData_${currentUser}`, JSON.stringify(userData));
+
+            showAlert('Internship details saved! Redirecting...', 'success');
+            setTimeout(() => {
+                window.location.href = 'work-experience.html';
+            }, 1500);
+        });
+    </script>
+</body>
+</html>
+

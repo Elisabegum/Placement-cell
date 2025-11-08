@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Details - Placement Cell</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h2>Placement Cell</h2>
+            </div>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="#" onclick="logout(); return false;" class="nav-link">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="form-container">
+        <h2>Personal Details</h2>
+        <div id="alertContainer"></div>
+        <form id="personalDetailsForm">
+            <div class="form-group">
+                <label for="name">Name <small>(In Block Letters - Uppercase only)</small></label>
+                <input type="text" id="name" name="name" placeholder="Enter your name in UPPERCASE" required 
+                       pattern="[A-Z\s]+" oninput="this.value = this.value.toUpperCase()">
+                <small>Only uppercase letters and spaces are allowed</small>
+                <span class="error">Name must be in uppercase letters only</span>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email ID</label>
+                <input type="email" id="email" name="email" placeholder="Enter your Email ID" required readonly>
+                <small>Email cannot be changed</small>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone" name="phone" placeholder="Enter your phone number" required 
+                       pattern="[0-9]{10}" maxlength="10">
+                <small>Enter 10-digit phone number</small>
+                <span class="error">Please enter a valid 10-digit phone number</span>
+            </div>
+
+            <div class="form-group">
+                <label for="degree">Degree</label>
+                <input type="text" id="degree" name="degree" placeholder="e.g., B.Tech, B.E, M.Tech" required>
+            </div>
+
+            <div class="form-group">
+                <label for="department">Department (Dept)</label>
+                <input type="text" id="department" name="department" placeholder="e.g., CSE, ECE, ME" required>
+            </div>
+
+            <div class="form-group">
+                <label for="batch">Batch</label>
+                <select id="batch" name="batch" required>
+                    <option value="">Select Batch</option>
+                    <option value="2023">2023</option>
+                    <option value="2024">2024</option>
+                    <option value="2025">2025</option>
+                    <option value="2026">2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="address">Address</label>
+                <textarea id="address" name="address" placeholder="Enter your full address" required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Placement Willingness</label>
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="placementWillingness" value="yes" required>
+                        Yes
+                    </label>
+                    <label>
+                        <input type="radio" name="placementWillingness" value="no" required>
+                        No
+                    </label>
+                </div>
+                <small>If "No" is selected, you will be able to submit without proceeding further</small>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-back" onclick="window.location.href='index.html'">Back</button>
+                <button type="submit" class="btn-next" id="submitBtn">Submit</button>
+                <button type="button" class="btn-next hidden" id="nextBtn">Next</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="form-handler.js"></script>
+    <script>
+        // Check authentication
+        if (!checkAuth()) {
+            window.location.href = 'login.html';
+        }
+
+        // Set email from current user
+        const currentUser = localStorage.getItem('currentUser');
+        if (currentUser) {
+            document.getElementById('email').value = currentUser;
+        }
+
+        // Load existing data if available
+        const userData = localStorage.getItem(`userData_${currentUser}`);
+        if (userData) {
+            const data = JSON.parse(userData);
+            if (data.personalDetails) {
+                document.getElementById('name').value = data.personalDetails.name || '';
+                document.getElementById('phone').value = data.personalDetails.phone || '';
+                document.getElementById('degree').value = data.personalDetails.degree || '';
+                document.getElementById('department').value = data.personalDetails.department || '';
+                document.getElementById('batch').value = data.personalDetails.batch || '';
+                document.getElementById('address').value = data.personalDetails.address || '';
+                if (data.personalDetails.placementWillingness) {
+                    document.querySelector(`input[name="placementWillingness"][value="${data.personalDetails.placementWillingness}"]`).checked = true;
+                }
+            }
+        }
+
+        // Handle placement willingness change
+        document.querySelectorAll('input[name="placementWillingness"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const submitBtn = document.getElementById('submitBtn');
+                const nextBtn = document.getElementById('nextBtn');
+                if (this.value === 'no') {
+                    submitBtn.classList.remove('hidden');
+                    nextBtn.classList.add('hidden');
+                } else {
+                    submitBtn.classList.add('hidden');
+                    nextBtn.classList.remove('hidden');
+                }
+            });
+        });
+
+        // Form submission
+        document.getElementById('personalDetailsForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const currentUser = localStorage.getItem('currentUser');
+            const formData = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                degree: document.getElementById('degree').value,
+                department: document.getElementById('department').value,
+                batch: document.getElementById('batch').value,
+                address: document.getElementById('address').value,
+                placementWillingness: document.querySelector('input[name="placementWillingness"]:checked').value
+            };
+
+            // Save to localStorage
+            let userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+            userData.personalDetails = formData;
+            localStorage.setItem(`userData_${currentUser}`, JSON.stringify(userData));
+
+            if (formData.placementWillingness === 'no') {
+                showAlert('Personal details submitted successfully!', 'success');
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1500);
+            } else {
+                showAlert('Personal details saved! Redirecting to marksheet upload...', 'success');
+                setTimeout(() => {
+                    window.location.href = 'marksheet-upload.html';
+                }, 1500);
+            }
+        });
+
+        // Next button handler (for Yes option)
+        document.getElementById('nextBtn').addEventListener('click', function() {
+            document.getElementById('personalDetailsForm').dispatchEvent(new Event('submit'));
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marksheet Upload - Placement Cell</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h2>Placement Cell</h2>
+            </div>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="#" onclick="logout(); return false;" class="nav-link">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="form-container" style="max-width: 800px;">
+        <h2>Marksheet Upload</h2>
+        <div id="alertContainer"></div>
+        <form id="marksheetForm">
+            <!-- 10th Marksheet -->
+            <div class="form-group">
+                <label>10th Marksheet</label>
+                <div class="file-upload">
+                    <input type="file" id="tenthMarksheet" name="tenthMarksheet" accept=".pdf,.jpg,.jpeg,.png">
+                    <label for="tenthMarksheet" class="file-upload-label">📄 Click to upload Marksheet</label>
+                    <div class="file-name" id="tenthMarksheetName"></div>
+                </div>
+            </div>
+
+            <!-- 12th Marksheet -->
+            <div class="form-group">
+                <label>12th Marksheet</label>
+                <div class="file-upload">
+                    <input type="file" id="twelfthMarksheet" name="twelfthMarksheet" accept=".pdf,.jpg,.jpeg,.png">
+                    <label for="twelfthMarksheet" class="file-upload-label">📄 Click to upload Marksheet</label>
+                    <div class="file-name" id="twelfthMarksheetName"></div>
+                </div>
+            </div>
+
+            <!-- UG Semesters -->
+            <div class="form-group">
+                <label>UG Marksheets (Semester 1 to 8)</label>
+                <div id="semesterUploads"></div>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-back" onclick="window.location.href='personal-details.html'">Back</button>
+                <button type="submit" class="btn-next">Next</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // Check authentication
+        if (!checkAuth()) {
+            window.location.href = 'login.html';
+        }
+
+        // Create semester upload fields
+        const semesterUploads = document.getElementById('semesterUploads');
+        for (let i = 1; i <= 8; i++) {
+            const semesterDiv = document.createElement('div');
+            semesterDiv.className = 'form-group';
+            semesterDiv.style.marginTop = '1rem';
+            semesterDiv.innerHTML = `
+                <label>Semester ${i} Marksheet</label>
+                <div class="file-upload">
+                    <input type="file" id="sem${i}Marksheet" name="sem${i}Marksheet" accept=".pdf,.jpg,.jpeg,.png">
+                    <label for="sem${i}Marksheet" class="file-upload-label">📄 Click to upload Semester ${i} Marksheet</label>
+                    <div class="file-name" id="sem${i}MarksheetName"></div>
+                </div>
+            `;
+            semesterUploads.appendChild(semesterDiv);
+
+            // Add file name display
+            document.getElementById(`sem${i}Marksheet`).addEventListener('change', function(e) {
+                const fileName = e.target.files[0] ? e.target.files[0].name : '';
+                document.getElementById(`sem${i}MarksheetName`).textContent = fileName;
+            });
+        }
+
+        // File name display handlers
+        document.getElementById('tenthMarksheet').addEventListener('change', function(e) {
+            document.getElementById('tenthMarksheetName').textContent = e.target.files[0] ? e.target.files[0].name : '';
+        });
+
+        document.getElementById('twelfthMarksheet').addEventListener('change', function(e) {
+            document.getElementById('twelfthMarksheetName').textContent = e.target.files[0] ? e.target.files[0].name : '';
+        });
+
+        // Load existing data
+        const currentUser = localStorage.getItem('currentUser');
+        const userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+        if (userData.marksheets) {
+            // Note: File inputs can't be restored from localStorage, but we can show which files were uploaded
+            // In a real application, files would be uploaded to a server
+        }
+
+        // Form submission
+        document.getElementById('marksheetForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const currentUser = localStorage.getItem('currentUser');
+            const formData = new FormData(this);
+            
+            // Collect file names (in a real app, files would be uploaded to server)
+            const marksheetData = {
+                tenthMarksheet: document.getElementById('tenthMarksheet').files[0]?.name || '',
+                twelfthMarksheet: document.getElementById('twelfthMarksheet').files[0]?.name || '',
+            };
+
+            for (let i = 1; i <= 8; i++) {
+                marksheetData[`sem${i}Marksheet`] = document.getElementById(`sem${i}Marksheet`).files[0]?.name || '';
+            }
+
+            // Save to localStorage
+            let userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+            userData.marksheets = marksheetData;
+            localStorage.setItem(`userData_${currentUser}`, JSON.stringify(userData));
+
+            showAlert('Marksheets uploaded successfully! Redirecting...', 'success');
+            setTimeout(() => {
+                window.location.href = 'certification.html';
+            }, 1500);
+        });
+    </script>
+</body>
+</html>
+

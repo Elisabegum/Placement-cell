@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Placement Cell</title>
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Small styles for Forgot Password modal -->
+    <style>
+        .forgot-link { margin-top: 0.5rem; text-align: right; }
+        .forgot-link a { color: #667eea; text-decoration: none; font-size: 0.95rem; }
+        .forgot-link a:hover { text-decoration: underline; }
+
+        /* Modal styles */
+        #forgotModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        #forgotModal .modal-content {
+            background: #fff;
+            padding: 1.25rem;
+            border-radius: 8px;
+            width: 95%;
+            max-width: 420px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+        }
+        #forgotModal h3 { margin-top: 0; color: #333; }
+        #forgotModal .modal-actions { margin-top: 1rem; display:flex; gap:0.5rem; justify-content:flex-end; }
+        #forgotModal input[type="email"] { width:100%; padding:0.5rem; border:1px solid #e0e0e0; border-radius:4px; }
+        #forgotModal .btn { padding:0.5rem 0.75rem; border-radius:4px; border:none; cursor:pointer; }
+        #forgotModal .btn-primary { background:#667eea; color:#fff; }
+        #forgotModal .btn-secondary { background:#f1f1f1; color:#333; }
+        #forgotModal .close-x { position:absolute; top:10px; right:12px; cursor:pointer; font-size:1.1rem; color:#666; }
+        .alert-inline { margin-top:0.75rem; font-size:0.95rem; color: #155724; background:#d4edda; padding:0.5rem; border-radius:4px; border:1px solid #c3e6cb; }
+        .alert-error { color:#721c24; background:#f8d7da; border:1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h2>Placement Cell</h2>
+            </div>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="signup.html" class="nav-link">Sign Up</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="form-container">
+        <h2>Login</h2>
+        <div id="alertContainer"></div>
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" placeholder="Enter your email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" placeholder="Enter your password" required minlength="6">
+            </div>
+
+            <!-- Forgot password link -->
+            <div class="forgot-link">
+                <a href="#" id="forgotLink">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="btn-submit">Login</button>
+        </form>
+
+        <div class="form-footer">
+            <p>Don't have an account? <a href="signup.html">Sign up here</a></p>
+        </div>
+
+        <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #e0e0e0;">
+            <h3 style="color: #667eea; margin-bottom: 1rem; font-size: 1.1rem;">Test Accounts</h3>
+            <p style="margin-bottom: 0.5rem; color: #666; font-size: 0.9rem;">Click on any account to auto-fill:</p>
+            <div id="testAccounts" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+        </div>
+    </div>
+
+    <!-- Forgot Password Modal -->
+    <div id="forgotModal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content" role="document">
+            <span class="close-x" id="forgotClose" title="Close">&times;</span>
+            <h3>Reset your password</h3>
+            <p style="color:#666; margin-top:0.25rem; margin-bottom:0.75rem;">Enter your email and we'll send a password reset link (demo).</p>
+            <div id="forgotAlert"></div>
+            <input type="email" id="forgotEmail" placeholder="Your email address" required>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="forgotCancel">Cancel</button>
+                <button type="button" class="btn btn-primary" id="forgotSubmit">Send reset link</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        const testAccounts = getTestAccounts();
+        const testAccountsDiv = document.getElementById('testAccounts');
+        
+        testAccounts.forEach((account, index) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.style.cssText = 'padding: 0.5rem 1rem; background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 5px; cursor: pointer; text-align: left; transition: all 0.3s ease;';
+            btn.innerHTML = `<strong>${account.email}</strong> <span style="color: #666;">(${account.password})</span>`;
+            btn.addEventListener('click', () => {
+                document.getElementById('email').value = account.email;
+                document.getElementById('password').value = account.password;
+            });
+            btn.addEventListener('mouseenter', () => {
+                btn.style.background = '#e9ecef';
+                btn.style.borderColor = '#667eea';
+            });
+            btn.addEventListener('mouseleave', () => {
+                btn.style.background = '#f8f9fa';
+                btn.style.borderColor = '#e0e0e0';
+            });
+            testAccountsDiv.appendChild(btn);
+        });
+
+        // Forgot password modal logic
+        const forgotLink = document.getElementById('forgotLink');
+        const forgotModal = document.getElementById('forgotModal');
+        const forgotClose = document.getElementById('forgotClose');
+        const forgotCancel = document.getElementById('forgotCancel');
+        const forgotSubmit = document.getElementById('forgotSubmit');
+        const forgotEmail = document.getElementById('forgotEmail');
+        const forgotAlert = document.getElementById('forgotAlert');
+        const alertContainer = document.getElementById('alertContainer');
+
+        function openForgot() {
+            forgotAlert.innerHTML = '';
+            forgotEmail.value = document.getElementById('email').value || '';
+            forgotModal.style.display = 'flex';
+            forgotModal.setAttribute('aria-hidden', 'false');
+            forgotEmail.focus();
+        }
+        function closeForgot() {
+            forgotModal.style.display = 'none';
+            forgotModal.setAttribute('aria-hidden', 'true');
+        }
+
+        forgotLink.addEventListener('click', function(e){
+            e.preventDefault();
+            openForgot();
+        });
+        forgotClose.addEventListener('click', closeForgot);
+        forgotCancel.addEventListener('click', closeForgot);
+
+        // Close modal on overlay click
+        forgotModal.addEventListener('click', function(e){
+            if (e.target === forgotModal) closeForgot();
+        });
+        // Close on Escape
+        document.addEventListener('keydown', function(e){
+            if (e.key === 'Escape' && forgotModal.style.display === 'flex') closeForgot();
+        });
+
+        function showInlineAlert(container, msg, type = 'success') {
+            const cls = type === 'error' ? 'alert-inline alert-error' : 'alert-inline';
+            container.innerHTML = `<div class="${cls}">${msg}</div>`;
+        }
+
+        forgotSubmit.addEventListener('click', function(){
+            const emailVal = forgotEmail.value.trim();
+            if (!emailVal) {
+                showInlineAlert(forgotAlert, 'Please enter your email.', 'error');
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+                showInlineAlert(forgotAlert, 'Please enter a valid email address.', 'error');
+                return;
+            }
+
+            // Demo: simulate sending reset link
+            // In a real app you'd call your backend endpoint here.
+            showInlineAlert(forgotAlert, 'If an account exists for this email, a reset link has been sent.');
+            setTimeout(() => {
+                closeForgot();
+                showInlineAlert(alertContainer, 'Password reset link sent (demo). Check your email.', 'success');
+                setTimeout(() => { alertContainer.innerHTML = ''; }, 5000);
+            }, 900);
+        });
+    </script>
+</body>
+</html>

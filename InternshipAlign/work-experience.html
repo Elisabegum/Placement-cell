@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work Experience - Placement Cell</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h2>Placement Cell</h2>
+            </div>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="#" onclick="logout(); return false;" class="nav-link">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="form-container" style="max-width: 800px;">
+        <h2>Any Work Experience?</h2>
+        <div id="alertContainer"></div>
+        <form id="workExperienceForm">
+            <div class="form-group">
+                <label>Do you have work experience?</label>
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="hasWorkExperience" value="yes" onchange="toggleWorkExperienceFields(true)">
+                        Yes
+                    </label>
+                    <label>
+                        <input type="radio" name="hasWorkExperience" value="no" checked onchange="toggleWorkExperienceFields(false)">
+                        No
+                    </label>
+                </div>
+                <small>Examples: Startup, Company, Research, etc.</small>
+            </div>
+
+            <div id="workExperienceFields" class="hidden">
+                <div id="workExperienceList"></div>
+                <button type="button" class="add-btn" onclick="addWorkExperience()">+ Add New</button>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-back" onclick="window.location.href='internship.html'">Back</button>
+                <button type="submit" class="btn-next">Next</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // Check authentication
+        if (!checkAuth()) {
+            window.location.href = 'login.html';
+        }
+
+        let workExperienceCount = 0;
+
+        function toggleWorkExperienceFields(show) {
+            const fields = document.getElementById('workExperienceFields');
+            if (show) {
+                fields.classList.remove('hidden');
+            } else {
+                fields.classList.add('hidden');
+            }
+        }
+
+        function addWorkExperience() {
+            workExperienceCount++;
+            const container = document.getElementById('workExperienceList');
+            const div = document.createElement('div');
+            div.className = 'dynamic-item';
+            div.dataset.index = workExperienceCount;
+            div.innerHTML = `
+                <h4 style="margin-bottom: 1rem; color: #667eea;">Work Experience ${workExperienceCount}</h4>
+                
+                <label>Role:</label>
+                <input type="text" name="workRole${workExperienceCount}" placeholder="Enter your role" required>
+
+                <label>Date:</label>
+                <input type="date" name="workStartDate${workExperienceCount}" required> to
+                <input type="date" name="workEndDate${workExperienceCount}" required>
+
+                <label>Location:</label>
+                <input type="text" name="workLocation${workExperienceCount}" placeholder="Enter location" required>
+
+                <label>Mode:</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="workMode${workExperienceCount}" value="offline" checked required> Offline</label>
+                    <label><input type="radio" name="workMode${workExperienceCount}" value="online" required> Online</label>
+                </div>
+
+                <button type="button" class="remove-btn" onclick="this.parentElement.remove()">×</button>
+            `;
+            container.appendChild(div);
+        }
+
+        // Initialize
+        document.querySelector('input[name="hasWorkExperience"][value="no"]').checked = true;
+        toggleWorkExperienceFields(false);
+
+        // Load existing data
+        const currentUser = localStorage.getItem('currentUser');
+        const userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+        if (userData.workExperience && userData.workExperience.length > 0) {
+            document.querySelector('input[name="hasWorkExperience"][value="yes"]').checked = true;
+            toggleWorkExperienceFields(true);
+            userData.workExperience.forEach(() => {
+                addWorkExperience();
+            });
+        }
+
+        // Form submission
+        document.getElementById('workExperienceForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const currentUser = localStorage.getItem('currentUser');
+            const hasWorkExperience = document.querySelector('input[name="hasWorkExperience"]:checked').value === 'yes';
+            
+            const workExperiences = [];
+            if (hasWorkExperience) {
+                document.querySelectorAll('#workExperienceList .dynamic-item').forEach(item => {
+                    const index = item.dataset.index;
+                    if (index) {
+                        workExperiences.push({
+                            role: document.querySelector(`[name="workRole${index}"]`)?.value || '',
+                            startDate: document.querySelector(`[name="workStartDate${index}"]`)?.value || '',
+                            endDate: document.querySelector(`[name="workEndDate${index}"]`)?.value || '',
+                            location: document.querySelector(`[name="workLocation${index}"]`)?.value || '',
+                            mode: document.querySelector(`input[name="workMode${index}"]:checked`)?.value || ''
+                        });
+                    }
+                });
+            }
+
+            // Save to localStorage
+            let userData = JSON.parse(localStorage.getItem(`userData_${currentUser}`) || '{}');
+            userData.workExperience = workExperiences;
+            localStorage.setItem(`userData_${currentUser}`, JSON.stringify(userData));
+
+            showAlert('Work experience saved! Redirecting...', 'success');
+            setTimeout(() => {
+                window.location.href = 'internal-training.html';
+            }, 1500);
+        });
+    </script>
+</body>
+</html>
+
